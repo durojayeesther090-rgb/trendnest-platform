@@ -1,0 +1,19 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars.secret
+override.tf
+override.tf.json
+
+# Keep the lock file committed (do not ignore .terraform.lock.hcl)
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+*.pem
