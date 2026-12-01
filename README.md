@@ -4,7 +4,7 @@ A highly available, autoscaling, production-grade Kubernetes platform on AWS EKS
 
 > **Business story:** TrendNest, a Lagos online fashion marketplace, lost an estimated NGN 18M when a single VM crashed under 12x Black Friday traffic. This project rebuilds the platform to survive traffic spikes, node failures and the loss of a whole Availability Zone with no customer-visible outage.
 
-**Status:** Phase 1 (network foundation) in progress.
+**Status:** Phase 1 (network) done. Phase 2 (EKS cluster) in progress.
 
 ## Repository layout
 
@@ -64,3 +64,49 @@ Do not destroy `bootstrap/`. It holds the state for every environment and is pro
 ## Cost note
 
 The NAT gateway costs about $0.045 per hour plus data while the dev VPC is up. Destroy at the end of every session.
+
+## Phase 2: EKS cluster
+
+Adds a managed EKS control plane and a small On-Demand "system" node group (3 x t3.medium, one per AZ), with OIDC/IRSA, the core add-ons and metrics-server. Application capacity comes later from Karpenter.
+
+### Step 1: pick a Kubernetes version in standard support
+
+Older versions move to paid extended support (about 6x the control-plane price), so check first:
+
+```bash
+aws eks describe-cluster-versions --region eu-west-1 \
+  --query 'clusterVersions[?status==`STANDARD_SUPPORT`].[clusterVersion,endOfStandardSupportDate]' --output table
+```
+
+If `1.35` is not listed, set `kubernetes_version` in `envs/dev/variables.tf` to a listed version.
+
+### Step 2: build the cluster
+
+```bash
+cd terraform/envs/dev
+terraform init
+terraform plan
+terraform apply
+```
+
+Creation takes about 12 to 15 minutes.
+
+### Step 3: connect and verify
+
+```bash
+$(terraform output -raw kubeconfig_command)
+kubectl get nodes -L topology.kubernetes.io/zone
+kubectl get pods -A
+```
+
+Expected: 3 nodes `Ready`, one in each of `eu-west-1a`, `eu-west-1b`, `eu-west-1c`, and all system pods `Running`. Screenshot both outputs for `docs/screenshots/`.
+
+### Step 4: destroy at the end of every session
+
+```bash
+terraform destroy
+```
+
+## Cost note
+
+While Phase 2 is up, expect about $0.28 per hour (EKS control plane $0.10, 3 x t3.medium, NAT gateway). Destroy at the end of every session.

@@ -17,3 +17,20 @@ output "public_subnet_ids" {
 output "nat_public_ips" {
   value = module.vpc.nat_public_ips
 }
+
+output "cluster_name" {
+  value = module.eks.cluster_name
+}
+
+output "cluster_endpoint" {
+  value = module.eks.cluster_endpoint
+}
+
+output "oidc_provider_arn" {
+  value = module.eks.oidc_provider_arn
+}
+
+output "kubeconfig_command" {
+  description = "Run this to connect kubectl to the cluster."
+  value       = "aws eks update-kubeconfig --region ${var.region} --name ${module.eks.cluster_name}"
+}
